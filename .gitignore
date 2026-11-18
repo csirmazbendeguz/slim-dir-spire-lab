@@ -1,0 +1,9 @@
+spire/
+bin/
+data/
+svids/
+pki/
+.DS_Store
+*.pem
+*.key
+*.crt
