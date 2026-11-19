@@ -1,281 +1,241 @@
 # Local SPIRE, SLIM, and Directory lab
 
-This is a local lab for one machine. It stands up one SPIRE server and one
-agent, two SLIM nodes that authenticate to each other with SPIFFE, and two
-Directory daemons. Directory A then stores a record whose owner and identity
-are Directory B's SPIFFE ID, signed with B's X.509-SVID.
+One dummy weather agent is registered with [agentbridge](https://github.com/agntcy/shadi)
+on a local SLIM node. A question sent over SLIM is answered with
+`The weather is sunny.` Directory stores one record for the agent. The
+record's owner and identity are `spiffe://example.org/weather`, signed with
+the SVID SPIRE issued for that identity. The lab is done when Directory
+reports both claims `verified`.
 
-One SPIRE trust domain, `example.org`, issues every ID. That is the local
-stand-in for the production layout, where each cluster has its own SPIRE
-server and the servers exchange bundles. Here both directories trust the
-same CA, so A can check a certificate that SPIRE issued for B.
+## Video
+
+This repo is also a Remotion project. The blank composition is `src/Composition.tsx`.
+Preview it with:
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` opens Remotion Studio. Render later with `npx remotion render`.
 
 ## What talks to what
 
-SLIM and Directory are separate processes.
+- `shadictl slim start-node` listens on `127.0.0.1:47357`. Start it before
+  the agent. `agentbridge register` then subscribes to
+  `agntcy/shadi/weather-a2a`, the name in `records/weather.json`.
+- `agents/weather` is the agent. agentbridge runs it once per question and
+  reads its stdout. `agentbridge delegate` sends the question as the
+  `avatar` participant.
+- `spire-agent api fetch x509` fetches the SVID for
+  `spiffe://example.org/weather`. That SVID signs the record. The weather
+  process and the question join SLIM with the DIDs in `secrets/member-dids`,
+  derived from `secrets/slim-human-seed`.
+- The Directory daemon listens on localhost. `dirctl` uses
+  `--auth-mode insecure` for that plaintext listener.
 
-- The two SLIM nodes dial each other. West connects to east with
-  `connection_type: peer`, and each side presents the X.509-SVID SPIRE issued
-  for that binary. That is the SPIFFE-authenticated link.
-- The two Directory daemons exchange records with `dirctl sync` over their
-  gRPC API on localhost. Directory has no SLIM client, so there is no command
-  that sends a Directory RPC through SLIM.
-- Directory B's SPIFFE ID is `spiffe://example.org/dir-b`. The local daemon
-  listens without SPIFFE authentication. The ID is the subject of the claims
-  on the record, and the private key comes from an SVID fetched from the
-  agent.
-
-Run every command from this directory unless a step says otherwise. The SPIRE
-commands run from `spire/`, because its sample config uses relative paths.
+Run every command from this directory.
 
 ## 0. Tools
 
-You need Go, `dirctl`, and the `slim` binary on `PATH`.
+You need `spire-server`, `spire-agent`, `dirctl`, `agentbridge`, `shadictl`,
+and OpenSSL. The SPIRE binaries are already built and on `PATH`.
 
 ```bash
-go version
+command -v spire-server
+command -v spire-agent
 dirctl version
-command -v slim
+agentbridge --version
+shadictl help >/dev/null
 ```
 
-`dirctl` comes from the Directory repository. `slim` is the data-plane
-binary from [agntcy/slim](https://github.com/agntcy/slim) (`cargo install agntcy-slim`
-builds it). Run both on the host. A Dockerized SLIM node on Docker Desktop
-cannot see the host SPIRE socket at `/tmp/spire-agent/public/api.sock`.
+`dirctl` comes from the Directory repository. `agentbridge` and `shadictl`
+come from [agntcy/shadi](https://github.com/agntcy/shadi):
+
+```bash
+brew tap agntcy/shadi https://github.com/agntcy/shadi
+brew install agntcy/shadi/agentbridge agntcy/shadi/shadictl
+```
+
+`shadictl` can also be installed with
+`cargo install agntcy-shadi-cli --version 0.2.0`.
 
 ## 1. SPIRE server and agent
 
-SPIFFE publishes no macOS binaries. The [Linux and macOS quickstart](https://spiffe.io/docs/latest/try/getting-started-linux-macos-x/)
-builds SPIRE 1.16.0 from source. This matches that quickstart, plus one
-change to the agent so it can tell the lab binaries apart by path.
-
-```bash
-git clone --single-branch --branch v1.16.0 https://github.com/spiffe/spire.git
-cd spire
-go build -o bin/spire-server ./cmd/spire-server
-go build -o bin/spire-agent ./cmd/spire-agent
-```
-
-Edit `conf/agent/agent.conf`. Replace the empty Unix attestor with:
-
-```hcl
-WorkloadAttestor "unix" {
-  plugin_data {
-    discover_workload_path = true
-    workload_size_limit = -1
-  }
-}
-```
-
+`config/spire-server.conf` and `config/spire-agent.conf` are the SPIRE 1.16.0
+samples. Paths in them are relative to this directory. The server signs with
+the sample upstream CA in `certs/dummy_upstream_ca.crt` and
+`certs/dummy_upstream_ca.key`. The agent trusts that same certificate.
 `discover_workload_path` adds a `unix:path:` selector. `workload_size_limit = -1`
 skips hashing the binary. The agent and the workloads must run as the same
 user, so the agent is allowed to read the process path. If path discovery
 fails, every later `entry create` still succeeds and every fetch fails.
 
-Start the server from `spire/`:
+Start the server:
 
 ```bash
-bin/spire-server run -config conf/server/server.conf
+spire-server run -config config/spire-server.conf
 ```
 
-In a second terminal, still in `spire/`:
+In a second terminal:
 
 ```bash
-bin/spire-server healthcheck
-TOKEN=$(bin/spire-server token generate -spiffeID spiffe://example.org/myagent | awk '/Token:/ {print $2}')
-bin/spire-agent run -config conf/agent/agent.conf -joinToken "$TOKEN"
+spire-server healthcheck
+TOKEN=$(spire-server token generate -spiffeID spiffe://example.org/myagent | awk '/Token:/ {print $2}')
+spire-server entry create \
+  -parentID spiffe://example.org/myagent \
+  -spiffeID spiffe://example.org/weather \
+  -selector "unix:path:$(realpath "$(command -v spire-agent)")"
+spire-agent run -config config/spire-agent.conf -joinToken "$TOKEN"
 ```
 
-In a third terminal, from `spire/`:
+In a third terminal:
 
 ```bash
-bin/spire-agent healthcheck
+spire-agent healthcheck
+mkdir -p svids/weather
+spire-agent api fetch x509 -write svids/weather
+awk '/-----BEGIN CERTIFICATE-----/{n++} n==1' svids/weather/svid.0.pem > svids/weather/leaf.pem
+awk '/-----BEGIN CERTIFICATE-----/{n++} n==2' svids/weather/svid.0.pem > certs/example.org.pem
 ```
 
 `Server is healthy.` and `Agent is healthy.` are the checks for this step.
-Leave the server and the agent running.
+The fetch writes the `spiffe://example.org/weather` SVID to `svids/weather`.
+The first certificate in that file is the leaf, written to
+`svids/weather/leaf.pem`. The second is the CA that signed it, written to
+`certs/example.org.pem`. Leave the server and the agent running.
 
-Export the trust bundle. Directory's reconciler reads this file on every
-identity pass. From this lab directory, not from `spire/`:
+## 2. SLIM node, then the weather agent
+
+The node certificates are in `secrets/shadi-slim-mtls`. The human seed is
+`secrets/slim-human-seed`, and `secrets/member-dids` is the weather and
+avatar allow-list. Each SLIM terminal needs these variables. `shadictl`
+reads the certificates from `$SHADI_TMP_DIR/shadi-slim-mtls`.
 
 ```bash
-mkdir -p pki
-./spire/bin/spire-server bundle show -format pem > pki/example.org.pem
+export SHADI_TMP_DIR="$PWD/secrets"
+export SLIM_ENDPOINT=127.0.0.1:47357
+export SHADI_SLIM_AUTH=did
+export SLIM_HUMAN_SEED="$(cat secrets/slim-human-seed)"
+export SLIM_MEMBER_DIDS="$(paste -sd, secrets/member-dids)"
 ```
 
-## 2. Two SLIM nodes, each with its own SVID
-
-SLIM's X.509 source uses the default SVID returned for the calling process.
-`target_spiffe_id` selects a JWT, not that certificate. If both nodes were
-the same binary run as the same user, both would match the same registration
-and could present the same certificate. Each node is therefore a separate
-copy of the binary, and its registration matches only that path.
+Start the node. Leave it running.
 
 ```bash
-mkdir -p bin
-cp "$(command -v slim)" bin/slim-east
-cp "$(command -v slim)" bin/slim-west
-cp ./spire/bin/spire-agent bin/fetch-dir-b
-chmod +x bin/slim-east bin/slim-west bin/fetch-dir-b
-./scripts/register-entries.sh
+shadictl slim start-node
 ```
 
-`register-entries.sh` creates three entries under `spiffe://example.org/myagent`:
-
-| SPIFFE ID | Binary | DNS SAN |
-| --- | --- | --- |
-| `spiffe://example.org/slim-east` | `bin/slim-east` | `slim-east.example.org` |
-| `spiffe://example.org/slim-west` | `bin/slim-west` | `slim-west.example.org` |
-| `spiffe://example.org/dir-b` | `bin/fetch-dir-b` | none |
-
-The DNS name is what west checks in east's certificate. The connection is to
-`127.0.0.1`, so west sets `server_name: slim-east.example.org`.
-
-Start east, then west, from this directory:
+In another terminal, export the same variables, then register the weather
+agent. It listens on `agntcy/shadi/weather-a2a` and prints `ready`. Leave
+it running.
 
 ```bash
-./bin/slim-east --config config/slim-east.yaml
-./bin/slim-west --config config/slim-west.yaml
+export SHADI_AGENT_ID=weather
+export AGENTBRIDGE_PROFILES_DIR="$PWD/agents"
+shadictl --net-block --net-allow "$SLIM_ENDPOINT" --read "$PWD" --write "$SHADI_TMP_DIR" -- \
+  agentbridge register --tool weather --slim-endpoint "$SLIM_ENDPOINT"
 ```
 
-West logs a connection to `127.0.0.1:46357`. East accepts it because west's
-certificate chains to `example.org`, which is the only trust domain in
-`client_ca`. Confirm the IDs the agent actually issued:
+`register --slim-endpoint` has to run inside `shadictl` with `--net-block`.
+The sandbox can read this repo and write `secrets/`.
+
+## 3. Ask the agent
+
+In a third terminal, export the same variables, then ask:
 
 ```bash
-./spire/bin/spire-agent api fetch x509 -spiffeID spiffe://example.org/slim-east
-./spire/bin/spire-agent api fetch x509 -spiffeID spiffe://example.org/slim-west
+export SHADI_AGENT_ID=avatar
+agentbridge delegate "What's the weather?" \
+  --to weather --endpoint "$SLIM_ENDPOINT" --agent-id avatar
 ```
 
-Those two commands call the Workload API as `spire-agent`, which is not an
-authorized path for those IDs, so they fail. That is expected. The slim
-processes are the callers that match. A failed fetch from the agent CLI
-means the path selectors are doing their job.
+The reply is `The weather is sunny.`
 
-## 3. Two Directory daemons
+## 4. One Directory
 
-Generate a full daemon config from the `dirctl` you have installed, then move
-B off A's ports and point both reconcilers at the bundle from step 1.
+`config/dir.yaml` checks identity claims every minute. `spiffe_trust_bundles`
+points at `certs/example.org.pem`, the CA written in step 1. That path is
+relative to the directory you start the daemon from.
 
 ```bash
-mkdir -p config data/dir-a data/dir-b
-dirctl daemon config init --data-dir data/dir-a --output config/dir-a.yaml
-dirctl daemon config init --data-dir data/dir-b --output config/dir-b.yaml
-python3 scripts/configure-dirs.py
+mkdir -p data/dir
 ```
 
-The script leaves A on the defaults and sets B as follows.
+The daemon keeps the default ports.
 
-| | Directory A | Directory B |
-| --- | --- | --- |
-| gRPC | `localhost:8888` | `localhost:8898` |
-| HTTP gateway | `:8889` | `:8901` |
-| DHT | `tcp/8999` | `tcp/8997` |
-| OCI | `localhost:5555` | `localhost:5556` |
-| Data | `data/dir-a` | `data/dir-b` |
+| | Directory |
+| --- | --- |
+| gRPC | `localhost:8888` |
+| HTTP gateway | `:8889` |
+| DHT | `tcp/8999` |
+| OCI | `localhost:5555` |
+| Data | `data/dir` |
 
-Both configs enable the identity reconciler and set `spiffe_trust_bundles`
-for `example.org` to `pki/example.org.pem`.
-
-Start them in two terminals:
+Start it:
 
 ```bash
-dirctl daemon start --data-dir data/dir-a --config config/dir-a.yaml
-dirctl daemon start --data-dir data/dir-b --config config/dir-b.yaml
+dirctl daemon start --data-dir data/dir --config config/dir.yaml
 ```
 
-Give each client an explicit address. The daemons accept local connections
-without SPIFFE (`--auth-mode insecure`).
+The daemon accepts local connections without SPIFFE (`--auth-mode insecure`).
 
 ```bash
-dirctl daemon status --data-dir data/dir-a
-dirctl daemon status --data-dir data/dir-b
+dirctl daemon status --data-dir data/dir
 dirctl --server-addr localhost:8888 --auth-mode insecure search --limit 1
-dirctl --server-addr localhost:8898 --auth-mode insecure search --limit 1
 ```
 
-To copy a record from A to B once one exists:
+## 5. One record, then identity verification
+
+The entry from step 1 gives `spire-agent` the SVID `spiffe://example.org/weather`.
+
+| SPIFFE ID | Binary | Signs |
+| --- | --- | --- |
+| `spiffe://example.org/weather` | `spire-agent` | `records/weather.json` |
+
+The record sets `agntcy.dir/owner` and `agntcy.dir/identity` to
+`spiffe://example.org/weather`. `agntcy.lab/slim-name` is
+`agntcy/shadi/weather-a2a`, the name the agent is listening on.
+
+Publish the record and sign both claims with `svids/weather/leaf.pem` and
+`svids/weather/svid.0.key`. `--cert` is required for a `spiffe://` subject.
+The push prints the CID.
 
 ```bash
-dirctl --server-addr localhost:8898 --auth-mode insecure \
-  sync create http://127.0.0.1:8888 --cids "$CID"
-dirctl --server-addr localhost:8898 --auth-mode insecure sync list
-```
-
-That sync is gRPC from B's daemon to A's gRPC address. It does not pass
-through either SLIM node.
-
-## 4. On A, a record owned by B and identified as B
-
-Fetch B's leaf certificate and key. `bin/fetch-dir-b` is the only binary
-registered for `spiffe://example.org/dir-b`.
-
-```bash
-mkdir -p svids/dir-b
-./bin/fetch-dir-b api fetch x509 \
-  -spiffeID spiffe://example.org/dir-b \
-  -write svids/dir-b
-```
-
-SPIRE writes `svids/dir-b/svid.0.pem` and `svids/dir-b/svid.0.key`. The claim
-carries the leaf only. If `svid.0.pem` contains more than one certificate,
-keep the first block:
-
-```bash
-awk 'BEGIN {n=0} /-----BEGIN CERTIFICATE-----/ {n++} n==1 {print} /-----END CERTIFICATE-----/ && n==1 {exit}' \
-  svids/dir-b/svid.0.pem > svids/dir-b/leaf.pem
-```
-
-`records/directory-b.json` declares both roles as that same SPIFFE ID. The
-annotations are covered by the CID, so they have to be in the record before
-the push.
-
-```bash
-dirctl --server-addr localhost:8888 --auth-mode insecure validate records/directory-b.json
-CID=$(dirctl --server-addr localhost:8888 --auth-mode insecure push records/directory-b.json --output raw)
+dirctl --server-addr localhost:8888 --auth-mode insecure validate records/weather.json --url https://schema.oasf.outshift.com
+CID=$(dirctl --server-addr localhost:8888 --auth-mode insecure push records/weather.json --output raw | awk 'NF {line=$0} END {print line}')
 echo "$CID"
-```
-
-Sign both claims with B's SVID. `--cert` is required for a `spiffe://`
-subject and is refused for any other scheme.
-
-```bash
 dirctl --server-addr localhost:8888 --auth-mode insecure identity claim \
   --record "$CID" --role owner \
-  --key svids/dir-b/svid.0.key --cert svids/dir-b/leaf.pem
-
+  --key svids/weather/svid.0.key --cert svids/weather/leaf.pem
 dirctl --server-addr localhost:8888 --auth-mode insecure identity claim \
   --record "$CID" --role identity \
-  --key svids/dir-b/svid.0.key --cert svids/dir-b/leaf.pem
+  --key svids/weather/svid.0.key --cert svids/weather/leaf.pem
 ```
 
 The daemon stores the claims unverified. Its identity task runs once a
-minute, checks the leaf against `pki/example.org.pem`, and checks that the
-certificate's SPIFFE ID is `spiffe://example.org/dir-b`.
+minute, checks the leaf against `certs/example.org.pem`, and checks that the
+certificate's SPIFFE ID is `spiffe://example.org/weather`. This is the last
+step. Substitute the CID printed above:
 
 ```bash
-dirctl --server-addr localhost:8888 --auth-mode insecure identity status "$CID" -o json
+dirctl --server-addr localhost:8888 --auth-mode insecure identity status <cid> -o json
 ```
 
 Immediately after the claim this prints `no result`. A minute later each
 role is `verified` or `failed`. A failure here is almost always the bundle
 path or a certificate that is not the leaf.
 
-Search on A:
-
 ```bash
 dirctl --server-addr localhost:8888 --auth-mode insecure search \
-  --identity 'spiffe://example.org/dir-b' --identity-verified
-dirctl --server-addr localhost:8888 --auth-mode insecure search \
-  --owner 'spiffe://example.org/dir-b' --owner-verified
+  --identity 'spiffe://example.org/weather' --identity-verified
 ```
 
 ## Stop
 
 ```bash
-dirctl daemon stop --data-dir data/dir-a
-dirctl daemon stop --data-dir data/dir-b
+dirctl daemon stop --data-dir data/dir
 ```
 
-Stop the two `slim-*` processes, the SPIRE agent, and the SPIRE server with
-Ctrl-C in their terminals.
+Stop the weather registration, the SLIM node, the SPIRE agent, and the SPIRE
+server with Ctrl-C in their terminals.

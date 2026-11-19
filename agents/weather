@@ -1,0 +1,3 @@
+#!/bin/sh
+# Dummy weather agent. agentbridge runs this once per task and reads stdout.
+printf '%s\n' "The weather is sunny."

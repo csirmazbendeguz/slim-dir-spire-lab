@@ -1,0 +1,25 @@
+{
+  "name": "example.org/weather",
+  "version": "v1.0.0",
+  "description": "Dummy weather agent. Reachable on SLIM at the name in agntcy.lab/slim-name. Any request gets the same reply.",
+  "schema_version": "1.0.0",
+  "annotations": {
+    "agntcy.dir/owner": "spiffe://example.org/weather",
+    "agntcy.dir/identity": "spiffe://example.org/weather",
+    "agntcy.lab/slim-name": "agntcy/shadi/weather-a2a"
+  },
+  "skills": [
+    {
+      "id": 103,
+      "name": "natural_language_processing/information_retrieval_synthesis"
+    }
+  ],
+  "authors": ["lab"],
+  "created_at": "2026-11-18T00:00:00Z",
+  "locators": [
+    {
+      "type": "url",
+      "urls": ["https://example.org/weather"]
+    }
+  ]
+}

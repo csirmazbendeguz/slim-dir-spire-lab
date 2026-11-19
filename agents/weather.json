@@ -1,0 +1,8 @@
+{
+  "id": "weather",
+  "bin": "agents/weather",
+  "execute": {
+    "args": ["{prompt}"]
+  },
+  "result": { "kind": "stdout" }
+}
