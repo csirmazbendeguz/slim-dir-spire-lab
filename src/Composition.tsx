@@ -11,14 +11,103 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Architecture } from "./Architecture";
+import { FetchSvid } from "./FetchSvid";
+import { IdentityClaim } from "./IdentityClaim";
+import { IdentityStatus } from "./IdentityStatus";
+import { Install } from "./Install";
+import { Prerequisites } from "./Prerequisites";
+import { RootCertificate } from "./RootCertificate";
+import { SpireAgentConfig } from "./SpireAgentConfig";
+import { SpireServerConfig } from "./SpireServerConfig";
+import { DelegateWeather } from "./DelegateWeather";
+import { DirConfig } from "./DirConfig";
+import { StartDirectory } from "./StartDirectory";
+import { WeatherRecord } from "./WeatherRecord";
+import { PushRecord } from "./PushRecord";
+import { RegisterWeather } from "./RegisterWeather";
+import { SpireEntry } from "./SpireEntry";
+import { ServerCa } from "./ServerCa";
+import { SlimEnv } from "./SlimEnv";
+import { StartAgent } from "./StartAgent";
+import { StartServer } from "./StartServer";
 import {
   AGENT_AT,
+  AGENT_CONF_ATTESTOR_AT,
+  AGENT_CONF_DURATION,
+  AGENT_CONF_FROM,
+  AGENT_CONF_VOICE_FROM,
+  CERT_DURATION,
+  CERT_FROM,
+  CERT_VOICE_FROM,
+  DELEGATE_DURATION,
+  DELEGATE_FROM,
+  DELEGATE_VOICE_FROM,
+  DIR_CONF_DURATION,
+  DIR_CONF_FROM,
+  DIR_CONF_VOICE_FROM,
+  DIR_DAEMON_DURATION,
+  DIR_DAEMON_FROM,
+  DIR_DAEMON_VOICE_FROM,
+  ENTRY_COMMAND_AT,
+  ENTRY_DURATION,
+  ENTRY_FROM,
+  ENTRY_VOICE_FROM,
+  CLAIM_DURATION,
+  CLAIM_FROM,
+  CLAIM_NOTE_AT,
+  CLAIM_VOICE_FROM,
+  PROD_ARROW_AT,
+  PROD_DURATION,
+  PROD_FROM,
+  STATUS_DURATION,
+  STATUS_FROM,
+  STATUS_VOICE_FROM,
+  PROD_KEY_AT,
+  PROD_VOICE_FROM,
+  FETCH_DURATION,
+  FETCH_FROM,
+  FETCH_VOICE_FROM,
   DIAGRAM_DURATION,
   DIAGRAM_FROM,
   DIRECTORY_AT,
   HELLO_DURATION,
   HELLO_VOICE_FROM,
+  INSTALL_DURATION,
+  INSTALL_FROM,
+  INSTALL_VOICE_FROM,
+  PREREQ_DURATION,
+  PREREQ_FROM,
+  PREREQ_VOICE_FROM,
+  PUSH_DURATION,
+  PUSH_FROM,
+  PUSH_VOICE_FROM,
+  RECORD_DURATION,
+  RECORD_FROM,
+  RECORD_NOTE_AT,
+  RECORD_VOICE_FROM,
+  SETUP_DURATION,
+  SETUP_FROM,
+  SETUP_VOICE_FROM,
+  REGISTER_DURATION,
+  REGISTER_FROM,
+  REGISTER_VOICE_FROM,
+  SERVER_CA_DURATION,
+  SERVER_CA_FROM,
+  SERVER_CA_NOTE_AT,
+  SERVER_CA_VOICE_FROM,
+  SERVER_CONF_DURATION,
+  SERVER_CONF_FROM,
+  SERVER_CONF_VOICE_FROM,
+  SLIM_ENV_DURATION,
+  SLIM_ENV_FROM,
+  SLIM_ENV_VOICE_FROM,
   SPIRE_AT,
+  START_AGENT_DURATION,
+  START_AGENT_FROM,
+  START_AGENT_VOICE_FROM,
+  START_SERVER_DURATION,
+  START_SERVER_FROM,
+  START_SERVER_VOICE_FROM,
   TOTAL_FRAMES,
 } from "./timeline";
 
@@ -61,6 +150,153 @@ export const MyComponent: React.FC<Props> = () => {
         </Sequence>
         <Sequence from={SPIRE_AT}>
           <Audio src={staticFile("voiceover/04-spire.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={PREREQ_FROM} durationInFrames={PREREQ_DURATION}>
+        <Prerequisites />
+        <Sequence from={PREREQ_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/05-prerequisites.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={INSTALL_FROM} durationInFrames={INSTALL_DURATION}>
+        <Install />
+        <Sequence from={INSTALL_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/06-install.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={CERT_FROM} durationInFrames={CERT_DURATION}>
+        <RootCertificate />
+        <Sequence from={CERT_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/07-root-cert.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SERVER_CONF_FROM} durationInFrames={SERVER_CONF_DURATION}>
+        <SpireServerConfig />
+        <Sequence from={SERVER_CONF_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/08-server-conf.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={AGENT_CONF_FROM} durationInFrames={AGENT_CONF_DURATION}>
+        <SpireAgentConfig />
+        <Sequence from={AGENT_CONF_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/09-agent-cert.wav")} />
+        </Sequence>
+        <Sequence from={AGENT_CONF_ATTESTOR_AT}>
+          <Audio src={staticFile("voiceover/09-agent-attestor.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={START_SERVER_FROM} durationInFrames={START_SERVER_DURATION}>
+        <StartServer />
+        <Sequence from={START_SERVER_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/10-start-server.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={START_AGENT_FROM} durationInFrames={START_AGENT_DURATION}>
+        <StartAgent />
+        <Sequence from={START_AGENT_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/11-start-agent.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SLIM_ENV_FROM} durationInFrames={SLIM_ENV_DURATION}>
+        <SlimEnv />
+        <Sequence from={SLIM_ENV_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/12-slim-env.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={REGISTER_FROM} durationInFrames={REGISTER_DURATION}>
+        <RegisterWeather />
+        <Sequence from={REGISTER_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/13-register-weather.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={DELEGATE_FROM} durationInFrames={DELEGATE_DURATION}>
+        <DelegateWeather />
+        <Sequence from={DELEGATE_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/14-delegate.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={ENTRY_FROM} durationInFrames={ENTRY_DURATION}>
+        <SpireEntry />
+        <Sequence from={ENTRY_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/15-entry-intro.wav")} />
+        </Sequence>
+        <Sequence from={ENTRY_COMMAND_AT}>
+          <Audio src={staticFile("voiceover/15-entry-command.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SERVER_CA_FROM} durationInFrames={SERVER_CA_DURATION}>
+        <ServerCa />
+        <Sequence from={SERVER_CA_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/16-server-ca-script.wav")} />
+        </Sequence>
+        <Sequence from={SERVER_CA_NOTE_AT}>
+          <Audio src={staticFile("voiceover/16-spiffe-helper.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={DIR_CONF_FROM} durationInFrames={DIR_CONF_DURATION}>
+        <DirConfig />
+        <Sequence from={DIR_CONF_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/17-dir-config.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={DIR_DAEMON_FROM} durationInFrames={DIR_DAEMON_DURATION}>
+        <StartDirectory />
+        <Sequence from={DIR_DAEMON_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/18-dir-daemon.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={RECORD_FROM} durationInFrames={RECORD_DURATION}>
+        <WeatherRecord />
+        <Sequence from={RECORD_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/19-record.wav")} />
+        </Sequence>
+        <Sequence from={RECORD_NOTE_AT}>
+          <Audio src={staticFile("voiceover/19-record-note.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={PUSH_FROM} durationInFrames={PUSH_DURATION}>
+        <PushRecord />
+        <Sequence from={PUSH_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/20-push.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SETUP_FROM} durationInFrames={SETUP_DURATION}>
+        <Architecture settled />
+        <Sequence from={SETUP_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/21-setup-complete.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={FETCH_FROM} durationInFrames={FETCH_DURATION}>
+        <FetchSvid />
+        <Sequence from={FETCH_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/22-fetch-svid.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={CLAIM_FROM} durationInFrames={CLAIM_DURATION}>
+        <IdentityClaim />
+        <Sequence from={CLAIM_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/23-identity-claim.wav")} />
+        </Sequence>
+        <Sequence from={CLAIM_NOTE_AT}>
+          <Audio src={staticFile("voiceover/23-identity-claim-note.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={PROD_FROM} durationInFrames={PROD_DURATION}>
+        <Architecture settled claimArrow />
+        <Sequence from={PROD_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/24-production.wav")} />
+        </Sequence>
+        <Sequence from={PROD_KEY_AT}>
+          <Audio src={staticFile("voiceover/24-production-key.wav")} />
+        </Sequence>
+        <Sequence from={PROD_ARROW_AT}>
+          <Audio src={staticFile("voiceover/24-production-claim.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={STATUS_FROM} durationInFrames={STATUS_DURATION}>
+        <IdentityStatus />
+        <Sequence from={STATUS_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/25-identity-status.wav")} />
         </Sequence>
       </Sequence>
     </AbsoluteFill>

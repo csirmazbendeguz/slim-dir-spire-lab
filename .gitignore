@@ -4,6 +4,7 @@ out/
 venv/
 spire/
 bin/
+/agents/weather
 .data/
 data/
 svids/

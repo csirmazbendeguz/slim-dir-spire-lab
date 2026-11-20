@@ -31,9 +31,18 @@ const box = (top: number, width: number, height?: number): React.CSSProperties =
   marginLeft: -width / 2,
 });
 
-export const Architecture: React.FC = () => {
-  const frame = useCurrentFrame();
+export const Architecture: React.FC<{ settled?: boolean; claimArrow?: boolean }> = ({
+  settled = false,
+  claimArrow = false,
+}) => {
+  const rawFrame = useCurrentFrame();
+  const frame = settled ? rawFrame + SPIRE_AT + 80 : rawFrame;
   const { fps } = useVideoConfig();
+  const fade = settled
+    ? interpolate(rawFrame, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    : 1;
+  const agentHeight = claimArrow ? 250 : AGENT.height;
+  const directoryTop = claimArrow ? 332 : DIRECTORY.top;
 
   const agent = enter(frame, fps, AGENT_AT);
   const directory = enter(frame, fps, DIRECTORY_AT);
@@ -58,17 +67,19 @@ export const Architecture: React.FC = () => {
         inset: 0,
         backgroundColor: "#0b1220",
         fontFamily: "Inter, system-ui, sans-serif",
+        opacity: fade,
       }}
     >
-      <div style={{ ...box(AGENT.top, AGENT.width, AGENT.height), ...agent, zIndex: 2 }}>
+      <div style={{ ...box(AGENT.top, AGENT.width, agentHeight), ...agent, zIndex: 2 }}>
         <Robot>
           <NameMark />
+          {claimArrow ? <SvidFiles /> : null}
         </Robot>
         <SpeechBubble />
       </div>
       <div
         style={{
-          ...box(DIRECTORY.top, DIRECTORY.width, directoryHeight),
+          ...box(directoryTop, DIRECTORY.width, directoryHeight),
           ...directory,
           zIndex: 2,
         }}
@@ -101,6 +112,66 @@ export const Architecture: React.FC = () => {
           </div>
         </Card>
       </div>
+      {claimArrow ? <ClaimArrow start={AGENT.top + agentHeight + 8} end={directoryTop} /> : null}
+    </div>
+  );
+};
+
+const ClaimArrow: React.FC<{ start: number; end: number }> = ({ start, end }) => {
+  const head = 12;
+  const tip = end - 2;
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none" }}>
+      <svg width="1280" height="720" style={{ position: "absolute", inset: 0 }}>
+        <line
+          x1="640"
+          y1={start}
+          x2="640"
+          y2={tip - head}
+          stroke="#38bdf8"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <polygon points={`640,${tip} 632,${tip - head} 648,${tip - head}`} fill="#38bdf8" />
+      </svg>
+      <div
+        style={{
+          position: "absolute",
+          left: 664,
+          top: start + (end - start) / 2 - 14,
+          color: "#f8fafc",
+          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+          fontSize: 20,
+          fontWeight: 650,
+          whiteSpace: "nowrap",
+        }}
+      >
+        <span style={{ color: "#7dd3fc" }}>dirctl</span> identity claim
+      </div>
+    </div>
+  );
+};
+
+const SvidFiles: React.FC = () => {
+  return (
+    <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+      {["svid.0.key", "svid.0.pem"].map((name) => (
+        <div
+          key={name}
+          style={{
+            borderRadius: 8,
+            backgroundColor: "#0b1220",
+            border: "1px solid rgba(125, 211, 252, 0.55)",
+            color: "#e2e8f0",
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            fontSize: 15,
+            fontWeight: 650,
+            padding: "6px 10px",
+          }}
+        >
+          {name}
+        </div>
+      ))}
     </div>
   );
 };
@@ -288,6 +359,7 @@ const Robot: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             borderRadius: 26,
             boxShadow: "0 16px 40px rgba(0, 0, 0, 0.28)",
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
           }}

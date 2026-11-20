@@ -27,10 +27,11 @@ npm run dev
 - `agents/weather` is the agent. agentbridge runs it once per question and
   reads its stdout. `agentbridge delegate` sends the question as the
   `avatar` participant.
-- `spire-agent api fetch x509` fetches the SVID for
-  `spiffe://example.org/weather`. That SVID signs the record. The weather
-  process and the question join SLIM with the DIDs in `secrets/member-dids`,
-  derived from `secrets/slim-human-seed`.
+- `agents/weather --fetch-svids` asks SPIRE for the SVID
+  `spiffe://example.org/weather`. SPIRE checks the caller's executable path
+  and returns that SVID because the entry selects `agents/weather`. The SVID
+  signs the record. The weather process and the question join SLIM with the
+  DIDs in `secrets/member-dids`, derived from `secrets/slim-human-seed`.
 - The Directory daemon listens on localhost. `dirctl` uses
   `--auth-mode insecure` for that plaintext listener.
 
@@ -60,16 +61,12 @@ brew install agntcy/shadi/agentbridge agntcy/shadi/shadictl
 `shadictl` can also be installed with
 `cargo install agntcy-shadi-cli --version 0.2.0`.
 
-## 1. SPIRE server and agent
+## 1. SPIRE server
 
 `config/spire-server.conf` and `config/spire-agent.conf` are the SPIRE 1.16.0
 samples. Paths in them are relative to this directory. The server signs with
 the sample upstream CA in `certs/dummy_upstream_ca.crt` and
 `certs/dummy_upstream_ca.key`. The agent trusts that same certificate.
-`discover_workload_path` adds a `unix:path:` selector. `workload_size_limit = -1`
-skips hashing the binary. The agent and the workloads must run as the same
-user, so the agent is allowed to read the process path. If path discovery
-fails, every later `entry create` still succeeds and every fetch fails.
 
 Start the server:
 
@@ -81,11 +78,21 @@ In a second terminal:
 
 ```bash
 spire-server healthcheck
-TOKEN=$(spire-server token generate -spiffeID spiffe://example.org/myagent | awk '/Token:/ {print $2}')
-spire-server entry create \
-  -parentID spiffe://example.org/myagent \
-  -spiffeID spiffe://example.org/weather \
-  -selector "unix:path:$(realpath "$(command -v spire-agent)")"
+```
+
+`Server is healthy.` is the check for this step. Leave the server running.
+
+## 2. SPIRE agent
+
+`discover_workload_path` adds a `unix:path:` selector. `workload_size_limit = -1`
+skips hashing the binary. The agent and the workloads must run as the same
+user, so the agent is allowed to read the process path. If path discovery
+fails, every later `entry create` still succeeds and every fetch fails.
+
+In the second terminal:
+
+```bash
+TOKEN=$(spire-server token generate -spiffeID spiffe://example.org/spire-agent | awk '/Token:/ {print $2}')
 spire-agent run -config config/spire-agent.conf -joinToken "$TOKEN"
 ```
 
@@ -93,19 +100,18 @@ In a third terminal:
 
 ```bash
 spire-agent healthcheck
-mkdir -p svids/weather
-spire-agent api fetch x509 -write svids/weather
-awk '/-----BEGIN CERTIFICATE-----/{n++} n==1' svids/weather/svid.0.pem > svids/weather/leaf.pem
-awk '/-----BEGIN CERTIFICATE-----/{n++} n==2' svids/weather/svid.0.pem > certs/example.org.pem
 ```
 
-`Server is healthy.` and `Agent is healthy.` are the checks for this step.
-The fetch writes the `spiffe://example.org/weather` SVID to `svids/weather`.
-The first certificate in that file is the leaf, written to
-`svids/weather/leaf.pem`. The second is the CA that signed it, written to
-`certs/example.org.pem`. Leave the server and the agent running.
+`Agent is healthy.` is the check for this step. Leave the agent running.
 
-## 2. SLIM node, then the weather agent
+## 3. SLIM node, then the weather agent
+
+Build the weather binary. agentbridge runs it, and the SPIRE entry in the next
+section selects this file.
+
+```bash
+go build -o agents/weather ./cmd/weather
+```
 
 The node certificates are in `secrets/shadi-slim-mtls`. The human seed is
 `secrets/slim-human-seed`, and `secrets/member-dids` is the weather and
@@ -140,8 +146,6 @@ shadictl --net-block --net-allow "$SLIM_ENDPOINT" --read "$PWD" --write "$SHADI_
 `register --slim-endpoint` has to run inside `shadictl` with `--net-block`.
 The sandbox can read this repo and write `secrets/`.
 
-## 3. Ask the agent
-
 In a third terminal, export the same variables, then ask:
 
 ```bash
@@ -152,10 +156,31 @@ agentbridge delegate "What's the weather?" \
 
 The reply is `The weather is sunny.`
 
-## 4. One Directory
+## 4. SPIRE entry
+
+The running agent is the parent. The entry selects the weather binary. The
+agent learns the entry from the server. If the fetch reports that no identity
+was issued, run it again.
+
+```bash
+spire-server entry create \
+  -parentID spiffe://example.org/spire-agent \
+  -spiffeID spiffe://example.org/weather \
+  -selector "unix:path:$(realpath agents/weather)"
+agents/weather --fetch-svids
+awk '/-----BEGIN CERTIFICATE-----/{n++} n==1' svids/weather/svid.0.pem > svids/weather/leaf.pem
+awk '/-----BEGIN CERTIFICATE-----/{n++} n==2' svids/weather/svid.0.pem > certs/example.org.pem
+```
+
+The fetch writes the `spiffe://example.org/weather` SVID to `svids/weather`.
+The first certificate in that file is the leaf, written to
+`svids/weather/leaf.pem`. The second is the CA that signed it, written to
+`certs/example.org.pem`.
+
+## 5. One Directory
 
 `config/dir.yaml` checks identity claims every minute. `spiffe_trust_bundles`
-points at `certs/example.org.pem`, the CA written in step 1. That path is
+points at `certs/example.org.pem`, the CA written in step 4. That path is
 relative to the directory you start the daemon from.
 
 ```bash
@@ -185,13 +210,13 @@ dirctl daemon status --data-dir data/dir
 dirctl --server-addr localhost:8888 --auth-mode insecure search --limit 1
 ```
 
-## 5. One record, then identity verification
+## 6. One record, then identity verification
 
-The entry from step 1 gives `spire-agent` the SVID `spiffe://example.org/weather`.
+The entry from step 4 gives `agents/weather` the SVID `spiffe://example.org/weather`.
 
 | SPIFFE ID | Binary | Signs |
 | --- | --- | --- |
-| `spiffe://example.org/weather` | `spire-agent` | `records/weather.json` |
+| `spiffe://example.org/weather` | `agents/weather` | `records/weather.json` |
 
 The record sets `agntcy.dir/owner` and `agntcy.dir/identity` to
 `spiffe://example.org/weather`. `agntcy.lab/slim-name` is
