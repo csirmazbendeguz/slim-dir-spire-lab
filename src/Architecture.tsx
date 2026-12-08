@@ -1,4 +1,4 @@
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, interpolateColors, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AGENT_AT, DIRECTORY_AT, SPIRE_AT } from "./timeline";
 
 const AGENT = { top: 8, width: 500, height: 214 };
@@ -31,9 +31,18 @@ const box = (top: number, width: number, height?: number): React.CSSProperties =
   marginLeft: -width / 2,
 });
 
-export const Architecture: React.FC<{ settled?: boolean; claimArrow?: boolean }> = ({
+export const Architecture: React.FC<{
+  settled?: boolean;
+  claimArrow?: boolean;
+  verified?: boolean;
+  failed?: boolean;
+  failedAt?: number;
+}> = ({
   settled = false,
   claimArrow = false,
+  verified = false,
+  failed = false,
+  failedAt,
 }) => {
   const rawFrame = useCurrentFrame();
   const frame = settled ? rawFrame + SPIRE_AT + 80 : rawFrame;
@@ -106,8 +115,8 @@ export const Architecture: React.FC<{ settled?: boolean; claimArrow?: boolean }>
                 gap: 4,
               }}
             >
-              <Claim label="identity" value={SPIFFE_ID} style={identity} />
-              <Claim label="owner" value={SPIFFE_ID} style={owner} />
+              <Claim label="identity" value={SPIFFE_ID} style={identity} verified={verified} failed={failed} failedAt={failedAt} />
+              <Claim label="owner" value={SPIFFE_ID} style={owner} verified={verified} failed={failed} failedAt={failedAt} />
             </div>
           </div>
         </Card>
@@ -218,7 +227,10 @@ const Claim: React.FC<{
   label: string;
   value: string;
   style: React.CSSProperties;
-}> = ({ label, value, style }) => {
+  verified?: boolean;
+  failed?: boolean;
+  failedAt?: number;
+}> = ({ label, value, style, verified = false, failed = false, failedAt }) => {
   return (
     <div
       style={{
@@ -246,8 +258,105 @@ const Claim: React.FC<{
       >
         {label}
       </div>
-      <div style={{ color: "#f8fafc", fontSize: 15, fontWeight: 650 }}>{value}</div>
+      <div style={{ color: "#f8fafc", fontSize: 15, fontWeight: 650, whiteSpace: "nowrap" }}>{value}</div>
+      {failedAt !== undefined ? (
+        <StatusMark at={failedAt} />
+      ) : failed ? (
+        <FailedMark />
+      ) : verified ? (
+        <VerifiedMark />
+      ) : null}
     </div>
+  );
+};
+
+const StatusMark: React.FC<{ at: number }> = ({ at }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame - at;
+  const active = t >= 0;
+  const color = active ? interpolateColors(t, [0, 8], ["#4ade80", "#f87171"]) : "#4ade80";
+  const pulse = active
+    ? interpolate(t, [0, 5, 14], [1, 1.35, 1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 1;
+  const checkOpacity = active
+    ? interpolate(t, [0, 5], [1, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 1;
+  const xIn = active
+    ? spring({
+        frame: Math.max(0, t - 4),
+        fps,
+        config: { damping: 11, stiffness: 220 },
+      })
+    : 0;
+  const checkScale = 0.5 + 0.5 * checkOpacity;
+
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 18 18"
+      style={{ marginLeft: "auto", flexShrink: 0, transform: `scale(${pulse})` }}
+      aria-hidden
+    >
+      <circle cx="9" cy="9" r="9" fill={color} />
+      <g opacity={checkOpacity} transform={`translate(9 9) scale(${checkScale}) translate(-9 -9)`}>
+        <path
+          d="M5 9.2 L7.7 11.8 L13.2 6.3"
+          fill="none"
+          stroke="#0b1220"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <g opacity={xIn} transform={`translate(9 9) scale(${0.4 + 0.6 * xIn}) translate(-9 -9)`}>
+        <path
+          d="M6 6 L12 12 M12 6 L6 12"
+          fill="none"
+          stroke="#0b1220"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
+  );
+};
+
+const FailedMark: React.FC = () => {
+  return (
+    <svg width={18} height={18} viewBox="0 0 18 18" style={{ marginLeft: "auto", flexShrink: 0 }} aria-hidden>
+      <circle cx="9" cy="9" r="9" fill="#f87171" />
+      <path
+        d="M6 6 L12 12 M12 6 L6 12"
+        fill="none"
+        stroke="#0b1220"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
+const VerifiedMark: React.FC = () => {
+  return (
+    <svg width={18} height={18} viewBox="0 0 18 18" style={{ marginLeft: "auto", flexShrink: 0 }} aria-hidden>
+      <circle cx="9" cy="9" r="9" fill="#4ade80" />
+      <path
+        d="M5 9.2 L7.7 11.8 L13.2 6.3"
+        fill="none"
+        stroke="#0b1220"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 };
 

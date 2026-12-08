@@ -44,7 +44,11 @@ export const SLIM_ENV_FROM = START_AGENT_FROM + START_AGENT_DURATION;
 export const SLIM_ENV_VOICE_FROM = 6;
 export const SLIM_ENV_DURATION = SLIM_ENV_VOICE_FROM + frames(9.425) + 24 + frames(5);
 
-export const REGISTER_FROM = SLIM_ENV_FROM + SLIM_ENV_DURATION;
+export const SLIM_NODE_FROM = SLIM_ENV_FROM + SLIM_ENV_DURATION;
+export const SLIM_NODE_VOICE_FROM = 6;
+export const SLIM_NODE_DURATION = SLIM_NODE_VOICE_FROM + frames(1.775) + 24 + frames(4);
+
+export const REGISTER_FROM = SLIM_NODE_FROM + SLIM_NODE_DURATION;
 export const REGISTER_VOICE_FROM = 6;
 export const REGISTER_TOOL_AT = REGISTER_VOICE_FROM + frames(0.94);
 export const REGISTER_DURATION = REGISTER_VOICE_FROM + frames(3.6) + 24 + frames(8);
@@ -105,4 +109,52 @@ export const STATUS_FROM = PROD_FROM + PROD_DURATION;
 export const STATUS_VOICE_FROM = 6;
 export const STATUS_DURATION = STATUS_VOICE_FROM + frames(7.3) + 24 + frames(4);
 
-export const TOTAL_FRAMES = STATUS_FROM + STATUS_DURATION;
+export const DONE_FROM = STATUS_FROM + STATUS_DURATION;
+export const DONE_VOICE_FROM = 6;
+export const DONE_DURATION = DONE_VOICE_FROM + frames(3.925) + 24 + frames(4);
+
+export const SEARCH_FROM = DONE_FROM + DONE_DURATION;
+export const SEARCH_VOICE_FROM = 6;
+export const SEARCH_IDENTITY_AT = SEARCH_VOICE_FROM + frames(1.05);
+export const SEARCH_VERIFIED_AT = SEARCH_VOICE_FROM + frames(2.075);
+export const SEARCH_DURATION = SEARCH_VOICE_FROM + frames(6.875) + 24 + frames(4);
+
+export const POLICY_FROM = SEARCH_FROM + SEARCH_DURATION;
+export const POLICY_VOICE_FROM = 6;
+export const POLICY_DURATION = POLICY_VOICE_FROM + frames(7.4) + 24 + frames(4);
+
+export const PULL_FROM = POLICY_FROM + POLICY_DURATION;
+export const PULL_VOICE_FROM = 6;
+export const PULL_SLIM_AT = PULL_VOICE_FROM + frames(4.05);
+export const PULL_NAME_FROM = PULL_VOICE_FROM + frames(5.1) + GAP;
+export const PULL_NAME_AT = PULL_NAME_FROM + frames(0.475);
+export const PULL_DURATION = PULL_NAME_FROM + frames(2.25) + 24 + frames(4);
+
+export const CALL_FROM = PULL_FROM + PULL_DURATION;
+export const CALL_VOICE_FROM = 6;
+export const CALL_AGENT_AT = CALL_VOICE_FROM + frames(2.525);
+export const CALL_DURATION = CALL_VOICE_FROM + frames(3.65) + 24 + frames(4);
+
+export const OUTRO_FROM = CALL_FROM + CALL_DURATION;
+export const OUTRO_VOICE_FROM = 6;
+export const OUTRO_FAILED_AT = OUTRO_VOICE_FROM + frames(15.925);
+export const OUTRO_DURATION = OUTRO_VOICE_FROM + frames(17.75) + 24 + frames(4);
+
+export const LIMIT_FROM = OUTRO_FROM + OUTRO_DURATION;
+export const LIMIT_VOICE_FROM = 6;
+export const LIMIT_NOW_FROM = LIMIT_VOICE_FROM + frames(5.375) + GAP;
+export const LIMIT_AUTO_FROM = LIMIT_NOW_FROM + frames(3.325) + GAP;
+export const LIMIT_DURATION = LIMIT_AUTO_FROM + frames(2.325) + 24 + frames(4);
+
+export const SOLUTIONS_FROM = LIMIT_FROM + LIMIT_DURATION;
+export const SOLUTIONS_VOICE_FROM = 6;
+export const SOLUTIONS_SIDECAR_FROM = SOLUTIONS_VOICE_FROM + frames(1.85) + GAP;
+export const SOLUTIONS_MTLS_FROM = SOLUTIONS_SIDECAR_FROM + frames(10.45) + GAP;
+export const SOLUTIONS_DISCUSS_FROM = SOLUTIONS_MTLS_FROM + frames(8.075) + GAP;
+export const SOLUTIONS_DURATION = SOLUTIONS_DISCUSS_FROM + frames(4.325) + 24 + frames(4);
+
+export const CLOSE_FROM = SOLUTIONS_FROM + SOLUTIONS_DURATION;
+export const CLOSE_VOICE_FROM = 12;
+export const CLOSE_DURATION = CLOSE_VOICE_FROM + frames(12.4) + 24 + frames(4);
+
+export const TOTAL_FRAMES = CLOSE_FROM + CLOSE_DURATION;

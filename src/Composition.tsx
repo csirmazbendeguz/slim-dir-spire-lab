@@ -11,9 +11,15 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Architecture } from "./Architecture";
+import { Limitations } from "./Limitations";
+import { Solutions } from "./Solutions";
 import { FetchSvid } from "./FetchSvid";
 import { IdentityClaim } from "./IdentityClaim";
 import { IdentityStatus } from "./IdentityStatus";
+import { IdentitySearch } from "./IdentitySearch";
+import { PullRecord } from "./PullRecord";
+import { CallAgent } from "./CallAgent";
+import { VerifiedPolicy } from "./VerifiedPolicy";
 import { Install } from "./Install";
 import { Prerequisites } from "./Prerequisites";
 import { RootCertificate } from "./RootCertificate";
@@ -28,6 +34,7 @@ import { RegisterWeather } from "./RegisterWeather";
 import { SpireEntry } from "./SpireEntry";
 import { ServerCa } from "./ServerCa";
 import { SlimEnv } from "./SlimEnv";
+import { SlimNode } from "./SlimNode";
 import { StartAgent } from "./StartAgent";
 import { StartServer } from "./StartServer";
 import {
@@ -59,9 +66,43 @@ import {
   PROD_ARROW_AT,
   PROD_DURATION,
   PROD_FROM,
+  DONE_DURATION,
+  DONE_FROM,
+  DONE_VOICE_FROM,
   STATUS_DURATION,
   STATUS_FROM,
   STATUS_VOICE_FROM,
+  SEARCH_DURATION,
+  SEARCH_FROM,
+  SEARCH_VOICE_FROM,
+  PULL_DURATION,
+  PULL_FROM,
+  PULL_NAME_FROM,
+  PULL_VOICE_FROM,
+  CALL_DURATION,
+  CALL_FROM,
+  CALL_VOICE_FROM,
+  OUTRO_DURATION,
+  OUTRO_FAILED_AT,
+  OUTRO_FROM,
+  OUTRO_VOICE_FROM,
+  LIMIT_AUTO_FROM,
+  LIMIT_DURATION,
+  LIMIT_FROM,
+  LIMIT_NOW_FROM,
+  LIMIT_VOICE_FROM,
+  SOLUTIONS_DISCUSS_FROM,
+  SOLUTIONS_DURATION,
+  SOLUTIONS_FROM,
+  SOLUTIONS_MTLS_FROM,
+  SOLUTIONS_SIDECAR_FROM,
+  SOLUTIONS_VOICE_FROM,
+  CLOSE_DURATION,
+  CLOSE_FROM,
+  CLOSE_VOICE_FROM,
+  POLICY_DURATION,
+  POLICY_FROM,
+  POLICY_VOICE_FROM,
   PROD_KEY_AT,
   PROD_VOICE_FROM,
   FETCH_DURATION,
@@ -101,6 +142,9 @@ import {
   SLIM_ENV_DURATION,
   SLIM_ENV_FROM,
   SLIM_ENV_VOICE_FROM,
+  SLIM_NODE_DURATION,
+  SLIM_NODE_FROM,
+  SLIM_NODE_VOICE_FROM,
   SPIRE_AT,
   START_AGENT_DURATION,
   START_AGENT_FROM,
@@ -203,6 +247,12 @@ export const MyComponent: React.FC<Props> = () => {
           <Audio src={staticFile("voiceover/12-slim-env.wav")} />
         </Sequence>
       </Sequence>
+      <Sequence from={SLIM_NODE_FROM} durationInFrames={SLIM_NODE_DURATION}>
+        <SlimNode />
+        <Sequence from={SLIM_NODE_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/12b-slim-node.wav")} />
+        </Sequence>
+      </Sequence>
       <Sequence from={REGISTER_FROM} durationInFrames={REGISTER_DURATION}>
         <RegisterWeather />
         <Sequence from={REGISTER_VOICE_FROM}>
@@ -299,11 +349,89 @@ export const MyComponent: React.FC<Props> = () => {
           <Audio src={staticFile("voiceover/25-identity-status.wav")} />
         </Sequence>
       </Sequence>
+      <Sequence from={DONE_FROM} durationInFrames={DONE_DURATION}>
+        <Architecture settled verified />
+        <Sequence from={DONE_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/26-verified.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SEARCH_FROM} durationInFrames={SEARCH_DURATION}>
+        <IdentitySearch />
+        <Sequence from={SEARCH_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/27-identity-search.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={POLICY_FROM} durationInFrames={POLICY_DURATION}>
+        <VerifiedPolicy />
+        <Sequence from={POLICY_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/28-verified-policy.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={PULL_FROM} durationInFrames={PULL_DURATION}>
+        <PullRecord />
+        <Sequence from={PULL_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/29-pull-record.wav")} />
+        </Sequence>
+        <Sequence from={PULL_NAME_FROM}>
+          <Audio src={staticFile("voiceover/29-pull-name.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={CALL_FROM} durationInFrames={CALL_DURATION}>
+        <CallAgent />
+        <Sequence from={CALL_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/30-delegate-named.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={OUTRO_FROM} durationInFrames={OUTRO_DURATION}>
+        <Outro />
+        <Sequence from={OUTRO_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/31-outro.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={LIMIT_FROM} durationInFrames={LIMIT_DURATION}>
+        <Limitations />
+        <Sequence from={LIMIT_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/32-limit-agent.wav")} />
+        </Sequence>
+        <Sequence from={LIMIT_NOW_FROM}>
+          <Audio src={staticFile("voiceover/32-limit-now.wav")} />
+        </Sequence>
+        <Sequence from={LIMIT_AUTO_FROM}>
+          <Audio src={staticFile("voiceover/32-limit-auto.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={SOLUTIONS_FROM} durationInFrames={SOLUTIONS_DURATION}>
+        <Solutions />
+        <Sequence from={SOLUTIONS_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/33-solutions-two.wav")} />
+        </Sequence>
+        <Sequence from={SOLUTIONS_SIDECAR_FROM}>
+          <Audio src={staticFile("voiceover/33-solutions-sidecar.wav")} />
+        </Sequence>
+        <Sequence from={SOLUTIONS_MTLS_FROM}>
+          <Audio src={staticFile("voiceover/33-solutions-mtls.wav")} />
+        </Sequence>
+        <Sequence from={SOLUTIONS_DISCUSS_FROM}>
+          <Audio src={staticFile("voiceover/33-solutions-discuss.wav")} />
+        </Sequence>
+      </Sequence>
+      <Sequence from={CLOSE_FROM} durationInFrames={CLOSE_DURATION}>
+        <HelloWorld duration={CLOSE_DURATION} />
+        <Sequence from={CLOSE_VOICE_FROM}>
+          <Audio src={staticFile("voiceover/34-close.wav")} />
+        </Sequence>
+      </Sequence>
     </AbsoluteFill>
   );
 };
 
-const HelloWorld: React.FC = () => {
+const Outro: React.FC = () => {
+  return <Architecture settled verified failedAt={OUTRO_FAILED_AT} />;
+};
+
+const HelloWorld: React.FC<{ duration?: number }> = ({
+  duration = HELLO_DURATION,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -315,7 +443,7 @@ const HelloWorld: React.FC = () => {
 
   const opacity = interpolate(
     frame,
-    [0, 12, HELLO_DURATION - 16, HELLO_DURATION - 1],
+    [0, 12, duration - 16, duration - 1],
     [0, 1, 1, 0],
     {
       extrapolateLeft: "clamp",
